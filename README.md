@@ -33,8 +33,8 @@ A modern desktop app for managing student records, built with Python and [Custom
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/<your-username>/<your-repo>.git
-cd <your-repo>
+git clone https://github.com/xai-bjr/School-Management-System.git
+cd School-Management-System
 
 # 2. (Recommended) create a virtual environment
 python -m venv .venv
@@ -47,7 +47,7 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 
 # 4. Run the app
-python student_management.py
+python "Student Managment System/StudentMangmentSystem002.py"
 ```
 
 > **Tip:** Use `python -m pip` instead of plain `pip`. It guarantees the package is installed into the same Python that will run the app.
