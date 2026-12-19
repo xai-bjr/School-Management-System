@@ -46,6 +46,20 @@ python "Student Managment System/StudentMangmentSystem002.py"
 
 On the first launch, create the administrator account in the setup screen. Use a unique password with at least 12 characters, including letters and digits. Staff accounts can be created from the Sign Up tab after the first administrator exists. No default login is supplied.
 
+## Upgrading an existing installation
+
+If you used an earlier version, your local data directory may still contain the old administrator account and existing school records. The new setup screen appears only when the users file is empty.
+
+1. Close the application and make a private, verified backup of the complete local data directory.
+2. Start the updated app and sign in to an account you control. Treat any old starter account or reused password as compromised.
+3. Create a new staff account with a unique password of at least 12 characters.
+4. From the administrator Users page, promote that account to admin.
+5. Sign out, sign in to the new administrator account, and verify it works. Only then delete the old starter account.
+6. Review every remaining account and rotate any credentials reused on other services.
+
+Do not delete the local data directory merely to force the setup screen: that directory also contains student records and logs. If you cannot access the old administrator account, preserve the backup and perform a controlled recovery on a separate copy before changing the original data.
+
+
 ## Managing student records
 
 - **Add:** create a student record with a unique positive roll number.
