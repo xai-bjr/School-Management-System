@@ -210,7 +210,7 @@ class SchoolOperationsStore:
         if status not in self.STATUSES:
             raise SchoolOperationsError("Choose a valid attendance status.")
         with self._connect() as db:
-            if not db.execute("SELECT 1 FROM students WHERE roll_no=? AND active=1 AND active=1", (int(roll_no),)).fetchone():
+            if not db.execute("SELECT 1 FROM students WHERE roll_no=? AND active=1", (int(roll_no),)).fetchone():
                 raise SchoolOperationsError("Student does not exist in the current register.")
             db.execute(
                 """INSERT INTO attendance(roll_no,attendance_date,status,remarks,actor,created_at)
@@ -546,7 +546,7 @@ class SchoolOperationsStore:
                           "payments","exams","exam_results","notices","audit_log"}
                 if not required.issubset(tables):
                     raise SchoolOperationsError("Unrecognised EduDash backup.")
-                if src.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0]!=1:
+                if src.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0]!=2:
                     raise SchoolOperationsError("Unsupported backup schema.")
                 with sqlite3.connect(temporary) as dest:
                     src.backup(dest)
