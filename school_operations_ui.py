@@ -39,7 +39,10 @@ class SchoolOperationsWindow(ctk.CTkToplevel):
 
         self.tabs = ctk.CTkTabview(self)
         self.tabs.pack(fill="both", expand=True, padx=16, pady=(0, 16))
-        for name in ("Attendance", "Timetable", "Finance", "Exams", "Report Cards", "Notices"):
+        tab_names = ["Attendance", "Timetable", "Finance", "Exams", "Report Cards", "Notices"]
+        if self.is_admin:
+            tab_names.append("Audit Log")
+        for name in tab_names:
             self.tabs.add(name)
 
         self._build_attendance(self.tabs.tab("Attendance"))
@@ -48,6 +51,8 @@ class SchoolOperationsWindow(ctk.CTkToplevel):
         self._build_exams(self.tabs.tab("Exams"))
         self._build_reports(self.tabs.tab("Report Cards"))
         self._build_notices(self.tabs.tab("Notices"))
+        if self.is_admin:
+            self._build_audit(self.tabs.tab("Audit Log"))
         self.refresh_all()
 
     def _backup_database(self):
@@ -303,6 +308,15 @@ class SchoolOperationsWindow(ctk.CTkToplevel):
         if path:
             self._run(lambda: self.store.export_report_card_pdf(roll, path), "PDF report card exported.")
 
+    def _build_audit(self, tab):
+        ctk.CTkLabel(tab, text="Administrative activity history",
+                     text_color=("gray40", "gray65")).pack(anchor="w", padx=12, pady=(10, 4))
+        self.audit_tree = self._table(tab,
+            ("created_at", "actor", "action", "entity", "entity_id", "detail"),
+            (145, 110, 150, 110, 80, 280))
+        ctk.CTkButton(tab, text="Refresh audit log", command=self.refresh_all).pack(
+            anchor="w", padx=12, pady=(0, 8))
+
     def _build_notices(self, tab):
         if self.is_admin:
             form = ctk.CTkFrame(tab, fg_color="transparent")
@@ -366,6 +380,9 @@ class SchoolOperationsWindow(ctk.CTkToplevel):
                    lambda row, key: f"{row[key]:.1f}" if key == "percentage" else row.get(key, ""))
         self._fill(self.notice_tree, self.store.list_notices(self.username),
                    lambda row, key: row.get(key, ""))
+        if self.is_admin:
+            self._fill(self.audit_tree, self.store.audit_events(300),
+                       lambda row, key: row.get(key, ""))
         try:
             report = self.store.student_report(self._student_roll(self.report_student))
             self.report_text.delete("1.0", "end")
