@@ -146,6 +146,31 @@ class SchoolOperationsTests(unittest.TestCase):
         with open(target, "rb") as pdf:
             self.assertEqual(pdf.read(4), b"%PDF")
 
+    def test_removed_student_is_retired_but_history_is_preserved(self):
+        day = date.today().isoformat()
+        self.store.mark_attendance(1, day, "Present", "admin")
+        self.store.sync_students([
+            SimpleNamespace(roll_no=2, name="Hamza Ali", course="Mathematics")
+        ], actor="admin")
+        self.assertEqual([x["roll_no"] for x in self.store.students()], [2])
+        self.assertEqual(len(self.store.list_attendance(day)), 1)
+        with self.assertRaises(SchoolOperationsError):
+            self.store.mark_attendance(1, day, "Absent", "admin")
+        with self.assertRaises(SchoolOperationsError):
+            self.store.create_invoice(1, "Old student fee", 100, day, day, "admin")
+
+    def test_schema_v1_database_migrates_to_v2(self):
+        legacy = os.path.join(self.temp.name, "legacy.sqlite3")
+        with sqlite3.connect(legacy) as db:
+            db.execute("CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)")
+            db.execute("INSERT INTO schema_migrations VALUES(1, '2026-01-01T00:00:00Z')")
+            db.execute("CREATE TABLE students(roll_no INTEGER PRIMARY KEY, name TEXT NOT NULL, course TEXT NOT NULL)")
+            db.execute("INSERT INTO students VALUES(17, 'Legacy Student', 'Science')")
+        migrated = SchoolOperationsStore(legacy)
+        self.assertEqual(migrated.students()[0]["active"], 1)
+        with sqlite3.connect(legacy) as db:
+            self.assertEqual(db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0], 2)
+
     def test_restore_rejects_unrecognised_database(self):
         invalid = os.path.join(self.temp.name, "invalid.sqlite3")
         with sqlite3.connect(invalid) as db:
