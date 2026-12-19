@@ -27,7 +27,15 @@ class SchoolOperationsWindow(ctk.CTkToplevel):
         ctk.CTkLabel(self, text="School Operations",
                      font=ctk.CTkFont(size=25, weight="bold")).pack(anchor="w", padx=22, pady=(18, 2))
         ctk.CTkLabel(self, text="Attendance · timetable · finance · exams · reports · notices",
-                     text_color=("gray40", "gray65")).pack(anchor="w", padx=22, pady=(0, 12))
+                     text_color=("gray40", "gray65")).pack(anchor="w", padx=22, pady=(0, 8))
+        if self.is_admin:
+            data_bar = ctk.CTkFrame(self, fg_color="transparent")
+            data_bar.pack(fill="x", padx=18, pady=(0, 8))
+            ctk.CTkButton(data_bar, text="Back up operations database",
+                          command=self._backup_database, width=210).pack(side="left", padx=4)
+            ctk.CTkButton(data_bar, text="Restore database",
+                          command=self._restore_database, width=150,
+                          fg_color="#B45353").pack(side="left", padx=4)
 
         self.tabs = ctk.CTkTabview(self)
         self.tabs.pack(fill="both", expand=True, padx=16, pady=(0, 16))
@@ -41,6 +49,30 @@ class SchoolOperationsWindow(ctk.CTkToplevel):
         self._build_reports(self.tabs.tab("Report Cards"))
         self._build_notices(self.tabs.tab("Notices"))
         self.refresh_all()
+
+    def _backup_database(self):
+        path = filedialog.asksaveasfilename(
+            parent=self, title="Back up operations database",
+            defaultextension=".sqlite3", initialfile="edudash_operations_backup.sqlite3",
+            filetypes=[("SQLite database", "*.sqlite3")])
+        if path:
+            self._run(lambda: self.store.backup_to(path), "Operations database backup created.")
+
+    def _restore_database(self):
+        if not self.is_admin:
+            messagebox.showerror("Administrator required", "Only an administrator can restore the database.", parent=self)
+            return
+        path = filedialog.askopenfilename(
+            parent=self, title="Select operations database backup",
+            filetypes=[("SQLite database", "*.sqlite3"), ("All files", "*.*")])
+        if not path:
+            return
+        confirmed = messagebox.askyesno(
+            "Confirm database restore",
+            "Restoring replaces the current operations database. Make a separate backup first. Continue?",
+            parent=self)
+        if confirmed:
+            self._run(lambda: self.store.restore_from(path), "Operations database restored.")
 
     def _sync_students(self):
         self.store.sync_students(self.student_store.students.values(), actor=self.username)
