@@ -1,11 +1,17 @@
 """EduDash desktop interface. Persistent logic lives in edudash_core.py."""
 import csv
 import os
+import sys
 import time
 from datetime import datetime
 from tkinter import filedialog, messagebox, ttk
 
 import customtkinter as ctk
+
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(APP_DIR)
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
 
 from school_operations import SchoolOperationsStore
 from school_operations_ui import SchoolOperationsWindow
@@ -224,6 +230,35 @@ class StudentDialog(ctk.CTkToplevel):
             self.destroy()
 
 
+class PasswordChangeDialog(ctk.CTkToplevel):
+    def __init__(self, parent, user_store, user):
+        super().__init__(parent)
+        self.title("Change Password")
+        self.geometry("420x350")
+        self.resizable(False, False)
+        self.user_store, self.user = user_store, user
+        self.grab_set()
+        ctk.CTkLabel(self, text="Change your password",
+                     font=ctk.CTkFont(size=21, weight="bold")).pack(pady=(24, 8))
+        self.current = ctk.CTkEntry(self, placeholder_text="Current password", show="•", width=320)
+        self.new = ctk.CTkEntry(self, placeholder_text="New password (12+ characters)", show="•", width=320)
+        self.confirm = ctk.CTkEntry(self, placeholder_text="Confirm new password", show="•", width=320)
+        for entry in (self.current, self.new, self.confirm):
+            entry.pack(pady=7)
+        self.message = ctk.CTkLabel(self, text="", wraplength=340)
+        self.message.pack(pady=6)
+        ctk.CTkButton(self, text="Update password", command=self._save, width=220).pack(pady=10)
+
+    def _save(self):
+        ok, message = self.user_store.change_password(
+            self.user["username"], self.current.get(), self.new.get(), self.confirm.get())
+        self.message.configure(text=message, text_color=SUCCESS if ok else DANGER)
+        if ok:
+            for entry in (self.current, self.new, self.confirm):
+                entry.delete(0, "end")
+            self.after(900, self.destroy)
+
+
 # ======================================================================
 #  MAIN DASHBOARD
 # ======================================================================
@@ -290,12 +325,18 @@ class MainView(ctk.CTkFrame):
         menu.set(ctk.get_appearance_mode())
         menu.grid(row=22, column=0, padx=20, pady=(4, 10), sticky="ew")
 
+        ctk.CTkButton(sb, text="🔒  Change Password", height=38, fg_color="transparent",
+                      border_width=1, text_color=("gray10", "gray90"),
+                      command=self.change_password).grid(row=23, column=0, padx=20, pady=(0, 6), sticky="ew")
         ctk.CTkButton(sb, text="⏻  Logout", height=40, fg_color=DANGER, hover_color=DANGER_HOVER,
-                      command=self.app.logout).grid(row=23, column=0, padx=20, pady=(0, 22), sticky="ew")
+                      command=self.app.logout).grid(row=24, column=0, padx=20, pady=(0, 22), sticky="ew")
 
     def _set_mode(self, mode):
         ctk.set_appearance_mode(mode)
         style_tree()
+
+    def change_password(self):
+        PasswordChangeDialog(self.app, self.app.users, self.user)
 
     def show_page(self, key):
         for k, page in self.pages.items():
