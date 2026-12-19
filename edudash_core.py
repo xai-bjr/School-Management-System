@@ -204,6 +204,27 @@ class UserStore:
             return None
         return user if hmac.compare_digest(calculated, stored) else None
 
+    def change_password(self, username, current_password, new_password, confirm):
+        """Change an account password only after verifying its current password."""
+        user = self.authenticate(username, current_password)
+        if user is None:
+            return False, "Current password is incorrect."
+        if new_password == current_password:
+            return False, "Choose a password different from the current password."
+        _, error = self._validate_account(user["full_name"], username, new_password, confirm)
+        if error:
+            return False, error
+        salt, password_hash = self._hash(new_password)
+        rows = self.all()
+        for row in rows:
+            if row.get("username", "").casefold() == username.casefold():
+                row["salt"] = salt
+                row["password_hash"] = password_hash
+                break
+        write_rows(USERS_CSV, USER_FIELDS, rows)
+        log_action(username, "PASSWORD_CHANGED", "Password changed by account owner")
+        return True, "Password changed successfully."
+
     def admin_count(self):
         return sum(1 for user in self.all() if user.get("role") == "admin")
 
