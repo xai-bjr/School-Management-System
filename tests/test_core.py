@@ -73,6 +73,22 @@ class DataLayerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             users.delete("school_admin")
 
+    def test_user_can_change_password_with_current_password(self):
+        users = core.UserStore()
+        users.create_initial_admin("Owner", "school_admin", "StrongPassword2026", "StrongPassword2026")
+        ok, message = users.change_password("school_admin", "StrongPassword2026",
+                                            "AnotherStrong2026", "AnotherStrong2026")
+        self.assertTrue(ok, message)
+        self.assertIsNone(users.authenticate("school_admin", "StrongPassword2026"))
+        self.assertTrue(users.authenticate("school_admin", "AnotherStrong2026"))
+
+    def test_password_change_rejects_wrong_current_password(self):
+        users = core.UserStore()
+        users.create_initial_admin("Owner", "school_admin", "StrongPassword2026", "StrongPassword2026")
+        ok, _ = users.change_password("school_admin", "wrong-password",
+                                      "AnotherStrong2026", "AnotherStrong2026")
+        self.assertFalse(ok)
+
     def test_student_store_starts_empty(self):
         store = core.StudentStore()
         self.assertEqual(store.students, {})
