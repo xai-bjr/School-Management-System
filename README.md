@@ -3,7 +3,7 @@
 A Python desktop application for managing student records, marks, CSV imports/exports, and staff accounts. The GUI uses CustomTkinter; local records are stored as CSV files.
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+![License](https://img.shields.io/badge/license-Apache%202.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
 > **Security notice:** this repository's earlier public history included local CSV data and a fixed administrator bootstrap credential. The current branch removes the tracked data files and no longer creates a shared default account, but deleting files from the latest commit does **not** erase earlier Git history. Treat previously committed records and credentials as exposed. Rotate any reused credentials, notify affected people as appropriate, and scrub/recreate the public Git history before distributing this repository. Do not use this project with real student records until the history cleanup, a security review, privacy controls, and operational safeguards are complete.
@@ -126,4 +126,4 @@ The test suite uses temporary directories and Python's standard library.
 
 ## License
 
-Released under the MIT License.
+Released under the Apache License, Version 2.0.
