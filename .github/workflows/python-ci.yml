@@ -23,9 +23,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install GUI dependency
+      - name: Install dependencies
         run: python -m pip install -r requirements.txt
       - name: Compile application
-        run: python -m compileall -q "Student Managment System" edudash_core.py
-      - name: Run data-layer tests
+        run: python -m compileall -q "Student Managment System" edudash_core.py school_operations.py school_operations_ui.py
+      - name: Run tests
         run: python -m unittest discover -s tests -v
