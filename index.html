@@ -210,39 +210,21 @@
             <div class="eyebrow">Implemented baseline</div>
             <h2>What works today</h2>
           </div>
-          <p>The current desktop app includes attendance, timetables, finance, examinations, reports, internal staff notices, audit tooling, and student records.</p>
+          <p>The desktop app now includes student administration plus the main local attendance, timetable, fee, exam, and reporting workflows.</p>
         </div>
         <div class="grid">
-          <article class="feature">
-            <div class="feature-icon">👤</div>
-            <h3>Administrator and staff roles</h3>
-            <p>First-run admin creation, staff sign-up, role management, and safeguards for the final administrator.</p>
-          </article>
-          <article class="feature">
-            <div class="feature-icon">📚</div>
-            <h3>Student records</h3>
-            <p>Add, edit, search, filter, sort, and delete student records with marks, grades, and pass/fail status.</p>
-          </article>
-          <article class="feature">
-            <div class="feature-icon">📊</div>
-            <h3>Dashboard insights</h3>
-            <p>Student totals, average marks, pass rate, top performer, grade distribution, and course averages.</p>
-          </article>
-          <article class="feature">
-            <div class="feature-icon">↕</div>
-            <h3>CSV import and export</h3>
-            <p>Validated imports, duplicate handling, pre-import backup, filtered exports, and spreadsheet formula mitigation.</p>
-          </article>
-          <article class="feature">
-            <div class="feature-icon">🧾</div>
-            <h3>Activity history</h3>
-            <p>Local log of account and record actions, visible to administrators in the desktop application.</p>
-          </article>
-          <article class="feature">
-            <div class="feature-icon">🛡</div>
-            <h3>Tested data layer</h3>
-            <p>Separated storage logic, password hashing, atomic CSV writes, validation, and a four-version Python CI matrix.</p>
-          </article>
+          <article class="feature"><div class="feature-icon">👤</div><h3>Safer accounts</h3><p>First-run administrator setup, staff sign-up, last-admin safeguards, and current-password-verified password changes.</p></article>
+          <article class="feature"><div class="feature-icon">📚</div><h3>Student records</h3><p>Add, edit, search, filter, sort, and delete student records with marks, grades, and pass/fail status.</p></article>
+          <article class="feature"><div class="feature-icon">📊</div><h3>Dashboard insights</h3><p>Student totals, average marks, pass rate, top performer, grade distribution, and course averages.</p></article>
+          <article class="feature"><div class="feature-icon">↕</div><h3>CSV import and export</h3><p>Validated imports, duplicate handling, import backup, filtered exports, and spreadsheet formula mitigation.</p></article>
+          <article class="feature"><div class="feature-icon">🗓</div><h3>Attendance and timetable</h3><p>Daily student attendance and weekly timetable periods with teacher, room, and class conflict checks.</p></article>
+          <article class="feature"><div class="feature-icon">💳</div><h3>Fees and payments</h3><p>Invoices, manual partial payments, due dates, outstanding balances, and overpayment protection.</p></article>
+          <article class="feature"><div class="feature-icon">📝</div><h3>Exams and results</h3><p>Create exams, enter marks, validate scores against maximum marks, and calculate percentages.</p></article>
+          <article class="feature"><div class="feature-icon">📄</div><h3>PDF report cards</h3><p>Generate a student report with examination results, attendance totals, and fee balances.</p></article>
+          <article class="feature"><div class="feature-icon">📣</div><h3>Staff notices</h3><p>Publish in-app notices to all staff or a selected username, then mark them as read.</p></article>
+          <article class="feature"><div class="feature-icon">🛡</div><h3>SQLite operations database</h3><p>Versioned schema, transactions, foreign keys, constraints, WAL, and audit events.</p></article>
+          <article class="feature"><div class="feature-icon">🗃</div><h3>Database backup and restore</h3><p>Administrator controls create verified SQLite backups and validate a database before restore.</p></article>
+          <article class="feature"><div class="feature-icon">🧪</div><h3>Automated tests</h3><p>GitHub Actions compiles the app and runs the tests across Python 3.10–3.13.</p></article>
         </div>
       </section>
 
@@ -252,31 +234,31 @@
             <div class="eyebrow">Next milestones</div>
             <h2>What remains</h2>
           </div>
-          <p>The remaining work includes security and deployment gates as well as major school-management modules.</p>
+          <p>22 of 27 planned local-feature milestones are implemented. The five remaining feature areas are larger system capabilities.</p>
         </div>
         <div class="roadmap">
           <article class="roadmap-item">
-            <h3><span class="todo">◷</span> Security and reliability</h3>
+            <h3><span class="todo">◷</span> Remaining product capabilities</h3>
             <ul>
-              <li><span class="todo">○</span> Remove previously committed CSV data from all Git history and review forks/caches.</li>
-              <li><span class="todo">○</span> Independent security review and privacy impact assessment.</li>
-              <li><span class="todo">○</span> Migrate to an encrypted database with concurrency and audit controls.</li>
-              <li><span class="todo">○</span> Secure password reset and multi-factor authentication.</li>
-              <li><span class="todo">○</span> Backup recovery, accessibility, and real-world acceptance testing.</li>
+              <li><span class="todo">○</span> Move account and student records into a unified encrypted database.</li>
+              <li><span class="todo">○</span> Add multi-factor authentication and administrator-assisted account recovery.</li>
+              <li><span class="todo">○</span> Build a parent/student portal with guardian-specific access.</li>
+              <li><span class="todo">○</span> Add outbound email/SMS plus online payment and bank integrations.</li>
+              <li><span class="todo">○</span> Add multi-campus support and branch-level data isolation.</li>
             </ul>
           </article>
           <article class="roadmap-item">
-            <h3><span class="todo">◷</span> School operations</h3>
+            <h3><span class="todo">◷</span> Production release gates</h3>
             <ul>
-              <li><span class="todo">○</span> Attendance and timetable workflows.</li>
-              <li><span class="todo">○</span> Fees, invoices, and payment reconciliation.</li>
-              <li><span class="todo">○</span> Exams, report cards, and PDF exports.</li>
-              <li><span class="todo">○</span> Parent/student portal and notifications.</li>
-              <li><span class="todo">○</span> Multi-branch support and deployment hardening.</li>
+              <li><span class="todo">○</span> Scrub historical student CSVs from all Git history and review forks/caches.</li>
+              <li><span class="todo">○</span> Complete an independent security review and privacy impact assessment.</li>
+              <li><span class="todo">○</span> Finish encryption, access-control, and secrets-handling reviews.</li>
+              <li><span class="todo">○</span> Test accessibility, keyboard navigation, and screen-reader behaviour.</li>
+              <li><span class="todo">○</span> Run real-school acceptance tests and backup/restore drills on target devices.</li>
             </ul>
           </article>
         </div>
-        <p class="note">The roadmap is intentionally conservative: unimplemented features are not counted as complete.</p>
+        <p class="note">The 81% figure describes the listed local-feature checklist only. It is not a production-readiness or security certification.</p>
       </section>
 
       <section aria-label="Security advisory">
