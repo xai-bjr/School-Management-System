@@ -210,7 +210,7 @@ class SchoolOperationsStore:
         if status not in self.STATUSES:
             raise SchoolOperationsError("Choose a valid attendance status.")
         with self._connect() as db:
-            if not db.execute("SELECT 1 FROM students WHERE roll_no=? AND active=1", (int(roll_no),)).fetchone():
+            if not db.execute("SELECT 1 FROM students WHERE roll_no=? AND active=1 AND active=1", (int(roll_no),)).fetchone():
                 raise SchoolOperationsError("Student does not exist in the current register.")
             db.execute(
                 """INSERT INTO attendance(roll_no,attendance_date,status,remarks,actor,created_at)
@@ -302,7 +302,7 @@ class SchoolOperationsStore:
             raise SchoolOperationsError("Due date cannot precede issue date.")
         cents = self._cents(amount)
         with self._connect() as db:
-            if not db.execute("SELECT 1 FROM students WHERE roll_no=?", (int(roll_no),)).fetchone():
+            if not db.execute("SELECT 1 FROM students WHERE roll_no=? AND active=1", (int(roll_no),)).fetchone():
                 raise SchoolOperationsError("Student does not exist in the current register.")
             cursor = db.execute(
                 """INSERT INTO invoices(invoice_no,roll_no,description,issue_date,due_date,total_cents,actor,created_at)
@@ -403,7 +403,7 @@ class SchoolOperationsStore:
                 raise SchoolOperationsError("Exam not found.")
             if score > exam["max_marks"]:
                 raise SchoolOperationsError("Marks exceed exam maximum.")
-            if not db.execute("SELECT 1 FROM students WHERE roll_no=?", (int(roll_no),)).fetchone():
+            if not db.execute("SELECT 1 FROM students WHERE roll_no=? AND active=1", (int(roll_no),)).fetchone():
                 raise SchoolOperationsError("Student not found.")
             db.execute(
                 """INSERT INTO exam_results(exam_id,roll_no,marks,actor,created_at) VALUES(?,?,?,?,?)
