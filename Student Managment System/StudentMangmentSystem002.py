@@ -1,317 +1,20 @@
-"""
-EduDash - Student Management System (CSV-backed)
-------------------------------------------------
-Files created automatically inside ./data/
-    users.csv         -> accounts (passwords are salted + hashed, never plain text)
-    students.csv      -> student records (auto-saved on every change)
-    activity_log.csv  -> audit trail (who did what, when)
-    backups/          -> automatic backup copy before every import
-
-Default admin on first run:  username: admin   password: Admin@123
-(Change it: create your own account, promote it to admin, delete the default.)
-"""
-
+"""EduDash desktop interface. Persistent logic lives in edudash_core.py."""
 import csv
-import hashlib
-import hmac
 import os
-import re
-import secrets
-import shutil
 import time
 from datetime import datetime
 from tkinter import filedialog, messagebox, ttk
 
 import customtkinter as ctk
 
-# ======================================================================
-#  PATHS & CONSTANTS
-# ======================================================================
+from edudash_core import (
+    ACCENT, ACCENT_HOVER, DANGER, DANGER_HOVER, GRADES, LOG_CSV, PASS_MARK,
+    SUCCESS, Student, StudentStore, UserStore, configure_data_dir, log_action,
+    parse_student, read_rows,
+)
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "data")
-BACKUP_DIR = os.path.join(DATA_DIR, "backups")
-USERS_CSV = os.path.join(DATA_DIR, "users.csv")
-STUDENTS_CSV = os.path.join(DATA_DIR, "students.csv")
-LOG_CSV = os.path.join(DATA_DIR, "activity_log.csv")
-
-USER_FIELDS = ["username", "full_name", "role", "salt", "password_hash", "created"]
-STUDENT_FIELDS = ["roll_no", "name", "course", "marks"]
-LOG_FIELDS = ["timestamp", "user", "action", "detail"]
-
-PBKDF2_ROUNDS = 200_000
-GRADES = ["A+", "A", "B", "C", "D", "F"]
-PASS_MARK = 50
-
-ACCENT = "#6366F1"
-ACCENT_HOVER = "#4F46E5"
-DANGER = "#EF4444"
-DANGER_HOVER = "#DC2626"
-SUCCESS = "#10B981"
-
-
-# ======================================================================
-#  LOW-LEVEL CSV HELPERS
-# ======================================================================
-def ensure_dirs():
-    os.makedirs(BACKUP_DIR, exist_ok=True)
-
-
-def read_rows(path):
-    """Read a CSV into a list of dicts. Returns [] if file is missing."""
-    if not os.path.exists(path):
-        return []
-    with open(path, newline="", encoding="utf-8-sig") as f:
-        return list(csv.DictReader(f))
-
-
-def write_rows(path, fields, rows):
-    """Atomic write: write to a temp file, then swap it in.
-    If the app crashes mid-write, the old file stays intact."""
-    ensure_dirs()
-    tmp = path + ".tmp"
-    with open(tmp, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
-        writer.writeheader()
-        writer.writerows(rows)
-    os.replace(tmp, path)
-
-
-def safe_cell(value):
-    """Stop CSV/Excel formula injection when exporting (=, +, -, @ prefixes)."""
-    text = str(value)
-    return "'" + text if text[:1] in ("=", "+", "-", "@") else text
-
-
-def log_action(user, action, detail=""):
-    ensure_dirs()
-    new_file = not os.path.exists(LOG_CSV)
-    with open(LOG_CSV, "a", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        if new_file:
-            w.writerow(LOG_FIELDS)
-        w.writerow([datetime.now().strftime("%Y-%m-%d %H:%M:%S"), user, action, detail])
-
-
-# ======================================================================
-#  USERS (login / sign up)
-# ======================================================================
-class UserStore:
-    def __init__(self):
-        ensure_dirs()
-        if not os.path.exists(USERS_CSV) or not read_rows(USERS_CSV):
-            self._create_default_admin()
-
-    @staticmethod
-    def _hash(password, salt_hex=None):
-        salt = bytes.fromhex(salt_hex) if salt_hex else secrets.token_bytes(16)
-        digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, PBKDF2_ROUNDS)
-        return salt.hex(), digest.hex()
-
-    def _create_default_admin(self):
-        salt, h = self._hash("Admin@123")
-        write_rows(USERS_CSV, USER_FIELDS, [{
-            "username": "admin", "full_name": "Administrator", "role": "admin",
-            "salt": salt, "password_hash": h,
-            "created": datetime.now().strftime("%Y-%m-%d %H:%M"),
-        }])
-
-    def all(self):
-        return read_rows(USERS_CSV)
-
-    def find(self, username):
-        for u in self.all():
-            if u["username"].lower() == username.lower():
-                return u
-        return None
-
-    def signup(self, full_name, username, password, confirm):
-        full_name, username = full_name.strip(), username.strip()
-        if not full_name:
-            return False, "Full name is required."
-        if not re.fullmatch(r"[A-Za-z0-9_]{3,20}", username):
-            return False, "Username: 3-20 letters, digits or underscore."
-        if len(password) < 8 or not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password):
-            return False, "Password needs 8+ characters with a letter and a digit."
-        if password != confirm:
-            return False, "Passwords do not match."
-        if self.find(username):
-            return False, "That username is already taken."
-        salt, h = self._hash(password)
-        rows = self.all()
-        rows.append({
-            "username": username, "full_name": full_name, "role": "staff",
-            "salt": salt, "password_hash": h,
-            "created": datetime.now().strftime("%Y-%m-%d %H:%M"),
-        })
-        write_rows(USERS_CSV, USER_FIELDS, rows)
-        log_action(username, "SIGNUP", "New staff account created")
-        return True, "Account created! You can log in now."
-
-    def authenticate(self, username, password):
-        user = self.find(username.strip())
-        if not user:
-            self._hash(password)  # burn same time so timing doesn't reveal valid usernames
-            return None
-        _, h = self._hash(password, user["salt"])
-        return user if hmac.compare_digest(h, user["password_hash"]) else None
-
-    def admin_count(self):
-        return sum(1 for u in self.all() if u["role"] == "admin")
-
-    def set_role(self, username, role):
-        rows = self.all()
-        for u in rows:
-            if u["username"] == username:
-                u["role"] = role
-        write_rows(USERS_CSV, USER_FIELDS, rows)
-
-    def delete(self, username):
-        rows = [u for u in self.all() if u["username"] != username]
-        write_rows(USERS_CSV, USER_FIELDS, rows)
-
-
-# ======================================================================
-#  STUDENTS
-# ======================================================================
-class Student:
-    def __init__(self, roll_no, name, course, marks):
-        self.roll_no = int(roll_no)
-        self.name = name
-        self.course = course
-        self.marks = float(marks)
-
-    @property
-    def grade(self):
-        for limit, g in ((90, "A+"), (80, "A"), (70, "B"), (60, "C"), (50, "D")):
-            if self.marks >= limit:
-                return g
-        return "F"
-
-    @property
-    def status(self):
-        return "Pass" if self.marks >= PASS_MARK else "Fail"
-
-    def as_row(self):
-        return {"roll_no": self.roll_no, "name": self.name,
-                "course": self.course, "marks": self.marks}
-
-
-def parse_student(row):
-    """Validate one CSV row -> Student. Raises ValueError with a readable message."""
-    try:
-        roll = int(str(row.get("roll_no", "")).strip())
-    except ValueError:
-        raise ValueError("roll_no must be a whole number")
-    if roll <= 0:
-        raise ValueError("roll_no must be positive")
-    name = str(row.get("name", "")).strip()
-    course = str(row.get("course", "")).strip()
-    if not name or not course:
-        raise ValueError("name and course cannot be empty")
-    try:
-        marks = float(str(row.get("marks", "")).strip())
-    except ValueError:
-        raise ValueError("marks must be a number")
-    if not 0 <= marks <= 100:
-        raise ValueError("marks must be between 0 and 100")
-    return Student(roll, name, course, marks)
-
-
-HEADER_ALIASES = {
-    "roll_no": "roll_no", "roll": "roll_no", "rollno": "roll_no", "roll_number": "roll_no", "id": "roll_no",
-    "name": "name", "full_name": "name", "student_name": "name",
-    "course": "course", "subject": "course", "program": "course",
-    "marks": "marks", "score": "marks", "grade_points": "marks",
-}
-
-
-class StudentStore:
-    def __init__(self):
-        ensure_dirs()
-        self.students = {}
-        if os.path.exists(STUDENTS_CSV):
-            self.load()
-        else:
-            for s in (Student(101, "Alice Smith", "Computer Science", 92.5),
-                      Student(102, "Bob Jones", "Electrical Eng.", 78.0),
-                      Student(103, "Charlie Brown", "Business Admin", 85.4),
-                      Student(104, "Diana Prince", "Computer Science", 96.0)):
-                self.students[s.roll_no] = s
-            self.save()
-
-    def load(self):
-        self.students.clear()
-        for row in read_rows(STUDENTS_CSV):
-            try:
-                s = parse_student(row)
-                self.students[s.roll_no] = s
-            except ValueError:
-                continue  # skip corrupt rows instead of crashing
-
-    def save(self):
-        write_rows(STUDENTS_CSV, STUDENT_FIELDS,
-                   [s.as_row() for s in sorted(self.students.values(), key=lambda s: s.roll_no)])
-
-    def courses(self):
-        return sorted({s.course for s in self.students.values()})
-
-    def backup(self):
-        if os.path.exists(STUDENTS_CSV):
-            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            dest = os.path.join(BACKUP_DIR, f"students_{stamp}.csv")
-            shutil.copy2(STUDENTS_CSV, dest)
-            return dest
-
-    def import_file(self, path, overwrite):
-        """Returns dict(added, updated, skipped, errors[list of str])."""
-        result = {"added": 0, "updated": 0, "skipped": 0, "errors": []}
-        with open(path, newline="", encoding="utf-8-sig") as f:
-            reader = csv.DictReader(f)
-            if not reader.fieldnames:
-                raise ValueError("The file is empty.")
-            mapping = {}
-            for h in reader.fieldnames:
-                key = HEADER_ALIASES.get(h.strip().lower().replace(" ", "_"))
-                if key:
-                    mapping[h] = key
-            missing = set(STUDENT_FIELDS) - set(mapping.values())
-            if missing:
-                raise ValueError("Missing column(s): " + ", ".join(sorted(missing))
-                                 + "\nExpected: roll_no, name, course, marks")
-            for line_no, raw in enumerate(reader, start=2):
-                row = {mapping[k]: v for k, v in raw.items() if k in mapping}
-                try:
-                    s = parse_student(row)
-                except ValueError as e:
-                    result["errors"].append(f"Line {line_no}: {e}")
-                    continue
-                if s.roll_no in self.students:
-                    if overwrite:
-                        self.students[s.roll_no] = s
-                        result["updated"] += 1
-                    else:
-                        result["skipped"] += 1
-                else:
-                    self.students[s.roll_no] = s
-                    result["added"] += 1
-        self.save()
-        return result
-
-    def export_file(self, path, students):
-        with open(path, "w", newline="", encoding="utf-8-sig") as f:  # BOM so Excel opens it cleanly
-            w = csv.writer(f)
-            w.writerow(["roll_no", "name", "course", "marks", "grade", "status"])
-            for s in students:
-                w.writerow([s.roll_no, safe_cell(s.name), safe_cell(s.course),
-                            s.marks, s.grade, s.status])
-
-    @staticmethod
-    def write_template(path):
-        with open(path, "w", newline="", encoding="utf-8-sig") as f:
-            w = csv.writer(f)
-            w.writerow(STUDENT_FIELDS)
-            w.writerow([201, "Example Student", "Computer Science", 88.5])
-
+configure_data_dir(os.path.join(BASE_DIR, "data"))
 
 # ======================================================================
 #  TREEVIEW STYLING (follows dark / light mode)
@@ -367,10 +70,13 @@ class AuthFrame(ctk.CTkFrame):
                                      text_color=("gray40", "gray65"))
         self.subtitle.grid(row=2, column=0, pady=(0, 14))
 
+        self.initial_setup = self.app.users.needs_initial_setup()
+        self.mode = "Setup" if self.initial_setup else "Login"
         self.switch = ctk.CTkSegmentedButton(card, values=["Login", "Sign Up"], command=self._switch,
                                              selected_color=ACCENT, selected_hover_color=ACCENT_HOVER)
-        self.switch.set("Login")
-        self.switch.grid(row=3, column=0, padx=40, pady=(0, 14), sticky="ew")
+        if not self.initial_setup:
+            self.switch.set("Login")
+            self.switch.grid(row=3, column=0, padx=40, pady=(0, 14), sticky="ew")
 
         self.ent_name = ctk.CTkEntry(card, placeholder_text="👤  Full name", height=42, corner_radius=10)
         self.ent_name.grid(row=4, column=0, padx=40, pady=6, sticky="ew")
@@ -397,18 +103,23 @@ class AuthFrame(ctk.CTkFrame):
 
         for e in (self.ent_name, self.ent_user, self.ent_pass, self.ent_conf):
             e.bind("<Return>", lambda _e: self._submit())
-        self._switch("Login")
+        self._switch(self.mode)
 
     def _switch(self, mode):
+        self.mode = mode
+        setup = mode == "Setup"
         signup = mode == "Sign Up"
-        if signup:
+        if setup or signup:
             self.ent_name.grid()
             self.ent_conf.grid()
         else:
             self.ent_name.grid_remove()
             self.ent_conf.grid_remove()
-        self.btn.configure(text="Create Account" if signup else "Login")
-        self.subtitle.configure(text="Create your staff account." if signup else "Welcome back! Please sign in.")
+        button_text = "Create Administrator" if setup else ("Create Account" if signup else "Login")
+        subtitle = ("First-run setup: create the school's first administrator."
+                    if setup else ("Create your staff account." if signup else "Welcome back! Please sign in."))
+        self.btn.configure(text=button_text)
+        self.subtitle.configure(text=subtitle)
         self.msg.configure(text="")
 
     def _toggle_pw(self):
@@ -420,7 +131,17 @@ class AuthFrame(ctk.CTkFrame):
         self.msg.configure(text=text, text_color=SUCCESS if ok else DANGER)
 
     def _submit(self):
-        if self.switch.get() == "Sign Up":
+        if self.mode == "Setup":
+            ok, text = self.app.users.create_initial_admin(
+                self.ent_name.get(), self.ent_user.get(), self.ent_pass.get(), self.ent_conf.get())
+            self._say(text, ok)
+            if ok:
+                user = self.app.users.authenticate(self.ent_user.get(), self.ent_pass.get())
+                if user:
+                    self.app.on_login(user)
+            return
+
+        if self.mode == "Sign Up":
             ok, text = self.app.users.signup(self.ent_name.get(), self.ent_user.get(),
                                              self.ent_pass.get(), self.ent_conf.get())
             if ok:

@@ -1,162 +1,115 @@
-# 🎓 EduDash - Student Management System
+# 🎓 EduDash — Student Management System
 
-> **Security warning — local learning use only:** the current source code seeds a built-in administrator account with a fixed password (`admin` / `Admin@123`). This credential is visible in the public source. Do not distribute the application or use it with real student records until the bootstrap flow has been redesigned and the seeded credential removed. The account-rotation steps below are only a temporary local precaution, not a production security control.
-
-A modern desktop app for managing student records, built with Python and [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter). All data is stored in plain CSV files, so there is no database to set up, and it works with Excel.
+A Python desktop application for managing student records, marks, CSV imports/exports, and staff accounts. The GUI uses CustomTkinter; local records are stored as CSV files.
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
-<!-- Add a screenshot after you take one:
-![Dashboard](screenshots/dashboard.png)
--->
+> **Security notice:** this repository's earlier public history included local CSV data and a fixed administrator bootstrap credential. The current branch removes the tracked data files and no longer creates a shared default account, but deleting files from the latest commit does **not** erase earlier Git history. Treat previously committed records and credentials as exposed. Rotate any reused credentials, notify affected people as appropriate, and scrub/recreate the public Git history before distributing this repository. Do not use this project with real student records until the history cleanup, a security review, privacy controls, and operational safeguards are complete.
 
-## ✨ Features
+## Features
 
-- **Login and Sign Up**: accounts are stored in `users.csv` with salted, hashed passwords (never plain text)
-- **Roles**: `admin` has full access; `staff` can add, edit and export
-- **Dashboard**: total students, average marks, pass rate, top performer, grade distribution and average marks per course
-- **Student management**: add, edit and delete records, with search, course filter and click-to-sort columns
-- **CSV import**: validates every row, reports what was added, updated or rejected, and backs up your data first
-- **CSV export**: exports the current filtered view and opens cleanly in Excel
-- **Import template**: one click gives you a correctly formatted sample file
-- **Activity log**: admins can see who logged in, edited, imported or deleted, and when
-- **Dark, Light and System themes**
+- First-run administrator setup; there is no built-in username or password.
+- Staff self-registration after an administrator has been configured.
+- Role-based interface: administrators manage users and activity logs; staff manage, search, edit, and export records.
+- Dashboard statistics, grade distribution, pass rate, top performer, and course averages.
+- Student add/edit/delete, search, course filter, and sortable columns.
+- CSV import with row validation, duplicate handling, and a pre-import backup.
+- Filtered CSV export with spreadsheet formula-injection mitigation.
+- Dark, light, and system appearance modes.
+- Local CSV persistence with atomic writes and best-effort owner-only file permissions.
+- Standard-library unit tests and GitHub Actions CI.
 
-## 📦 Installation
+## Requirements
 
-### Requirements
-- Python **3.10 or newer** ([download](https://www.python.org/downloads/))
-- On Windows, make sure **tcl/tk and IDLE** is ticked in the Python installer (it is by default)
-- On Linux you may also need Tk: `sudo apt install python3-tk`
+- Python 3.10 or newer.
+- Tk support for the desktop GUI. On Debian/Ubuntu, install it with sudo apt install python3-tk.
+- Dependencies from requirements.txt.
 
-### Steps
+## Install and run
 
-```bash
-# 1. Clone the repository
+\`\`\`bash
 git clone https://github.com/xai-bjr/School-Management-System.git
 cd School-Management-System
-
-# 2. (Recommended) create a virtual environment
 python -m venv .venv
 
-# Activate it:
-#   Windows (PowerShell):  .\.venv\Scripts\Activate.ps1
-#   macOS / Linux:         source .venv/bin/activate
+# Windows PowerShell
+.\\.venv\\Scripts\\Activate.ps1
 
-# 3. Install dependencies
+# macOS / Linux
+# source .venv/bin/activate
+
 python -m pip install -r requirements.txt
-
-# 4. Run the app
 python "Student Managment System/StudentMangmentSystem002.py"
-```
+\`\`\`
 
-> **Tip:** Use `python -m pip` instead of plain `pip`. It guarantees the package is installed into the same Python that will run the app.
+On the first launch, create the administrator account in the setup screen. Use a unique password with at least 12 characters, including letters and digits. Staff accounts can be created from the Sign Up tab after the first administrator exists. No default login is supplied.
 
-## 🚀 Usage
+## Managing student records
 
-### First login
+- **Add:** create a student record with a unique positive roll number.
+- **Edit:** select a row and choose Edit, or double-click the row.
+- **Delete:** administrator only.
+- **Search/filter/sort:** search by roll number, name, or course; filter by course; sort by column heading.
+- **Import CSV:** administrator only. Duplicate roll numbers can be overwritten or skipped; invalid rows are reported.
+- **Export CSV:** exports the currently visible filtered records.
+- **Template:** creates a correctly formatted import template.
 
-| Username | Password |
-|---|---|
-| `admin` | `Admin@123` |
-
-> ⚠️ **Change this immediately.** Sign up with your own account, log in as `admin`, promote your account on the **Users** page, log in as yourself, then delete the default `admin` user.
-
-### Creating an account
-1. Open the **Sign Up** tab.
-2. Enter your full name, a username (3-20 letters, digits or `_`) and a password (8+ characters with at least one letter and one digit).
-3. New accounts are created as **staff**. An admin can promote them later.
-
-### Managing students
-- **＋ Add**: register a new student
-- **✏️ Edit**: select a row and click Edit (or double-click the row)
-- **🗑️ Delete**: admin only
-- Click any **column heading** to sort. Use the search box and course dropdown to filter.
-
-### Importing from CSV (admin only)
-1. Click **📄 Template** to save a sample file, then fill it in (or use your own file).
-2. Click **📥 Import CSV** and choose the file.
-3. Choose what happens when a roll number already exists:
-   - **Yes**: overwrite the existing record
-   - **No**: keep the existing record (skip)
-   - **Cancel**: abort
-4. Read the summary. Invalid rows are listed with their line numbers.
-
-**Required columns:**
-
-```csv
+\`\`\`csv
 roll_no,name,course,marks
 201,Example Student,Computer Science,88.5
-```
+\`\`\`
 
-Some alternative header names are accepted, such as `Roll No`, `Student Name`, `Subject` and `Score`.
+Accepted header aliases include Roll No, Student Name, Subject, and Score. Roll numbers must be positive whole numbers, names and courses cannot be empty, and marks must be finite values from 0 to 100.
 
-**Validation rules:** `roll_no` must be a positive whole number, `name` and `course` cannot be empty, and `marks` must be between 0 and 100.
-
-### Exporting
-Click **📤 Export CSV** to save the currently visible students (respecting your search and filter) with their grade and pass/fail status.
-
-## 📊 Grading scale
+## Grading scale
 
 | Marks | Grade |
-|---|---|
-| 90-100 | A+ |
-| 80-89 | A |
-| 70-79 | B |
-| 60-69 | C |
-| 50-59 | D |
-| below 50 | F (Fail) |
+|---:|:---:|
+| 90–100 | A+ |
+| 80–89 | A |
+| 70–79 | B |
+| 60–69 | C |
+| 50–59 | D |
+| Below 50 | F |
 
-## 🗂️ Data files
+## Local data and backups
 
-Created automatically in a `data/` folder next to the script:
+On first launch, the application creates a data directory beside the Python application containing users.csv, students.csv, activity_log.csv, and a backups folder. These files can contain personal information. They are excluded from Git by .gitignore; never commit them or upload them to a public issue. Make encrypted, access-controlled backups under your school's retention rules.
 
-| File | Contents |
-|---|---|
-| `users.csv` | Accounts (username, role, salt, password hash) |
-| `students.csv` | Student records, saved after every change |
-| `activity_log.csv` | Audit trail of actions |
-| `backups/` | Automatic copy of `students.csv` made before each import |
+## Security limitations
 
-## 🔒 Security notes
+This is a local learning/small-office application, not a production school information system.
 
-- Passwords are hashed with **PBKDF2-HMAC-SHA256** (200,000 rounds) and a unique random salt per user
-- Login is locked for 30 seconds after 5 failed attempts
-- Exports neutralise cells starting with `=`, `+`, `-` or `@` to prevent CSV/Excel formula injection
-- Files are written atomically (temp file, then replace), so a crash mid-save cannot corrupt your data
-- **Never commit the `data/` folder to GitHub.** It contains user accounts. The included `.gitignore` already excludes it.
+- Passwords use PBKDF2-HMAC-SHA256 with per-account random salts.
+- The first administrator is created interactively; setup cannot bootstrap an administrator over an existing account file.
+- The data layer prevents deletion or demotion of the last administrator.
+- Login throttling is held in the current GUI process only and can be bypassed by restarting the app.
+- CSV files are not encrypted at rest. File permissions are best-effort and depend on operating-system ACLs.
+- There is no password-reset workflow, multi-factor authentication, central identity service, network access control, or tamper-resistant audit log.
+- CSV storage is unsuitable for concurrent multi-user/networked deployments.
+- Attendance, timetable, fees, portals, report cards, and integrations are not implemented.
 
-This is a learning and small-office project. For production use, consider a real database, HTTPS-backed authentication and per-user password reset.
+**Do not use this app with real student records or deploy it on a school network without a proper database, access-control design, encryption, backup/recovery plan, privacy assessment, independent security review, and target-system testing.**
 
-## 🛠️ Troubleshooting
+## Development and tests
 
-| Problem | Fix |
-|---|---|
-| `ModuleNotFoundError: No module named 'customtkinter'` | Run `python -m pip install -r requirements.txt` with the **same** Python you use to run the app |
-| `No module named 'tkinter'` | Reinstall Python and tick *tcl/tk and IDLE* (Windows), or `sudo apt install python3-tk` (Linux) |
-| Table looks wrong after switching theme | Switch the theme once more, or restart the app |
-| Excel shows odd characters | Open the file via *Data → From Text/CSV* and choose UTF-8 |
+\`\`\`bash
+python -m unittest discover -s tests -v
+python -m compileall -q "Student Managment System" edudash_core.py
+\`\`\`
 
-## 🗺️ Roadmap ideas
+The test suite uses temporary directories and Python's standard library.
 
-- Password change and reset
-- Attendance tracking
-- PDF report cards
-- Charts with matplotlib
-- Multiple subjects per student
+## Contributing
 
-## 🤝 Contributing
+1. Fork the repository.
+2. Create a branch: git checkout -b feature/your-change.
+3. Add or update tests.
+4. Run the test commands above.
+5. Open a pull request.
 
-Pull requests are welcome.
+## License
 
-1. Fork the repo
-2. Create a branch: `git checkout -b feature/my-feature`
-3. Commit your changes: `git commit -m "Add my feature"`
-4. Push: `git push origin feature/my-feature`
-5. Open a Pull Request
-
-## 📄 License
-
-Released under the [MIT License](LICENSE).
+Released under the MIT License.
