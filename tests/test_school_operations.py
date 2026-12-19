@@ -135,6 +135,17 @@ class SchoolOperationsTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["roll_no"], 1)
 
+    def test_pdf_report_card_is_written(self):
+        day = date.today().isoformat()
+        exam = self.store.create_exam("Final", "Science", day, 100, "admin")
+        self.store.record_exam_result(exam, 1, 91, "teacher")
+        self.store.mark_attendance(1, day, "Present", "admin")
+        self.store.create_invoice(1, "Term fee", 500, day, day, "admin")
+        target = os.path.join(self.temp.name, "report.pdf")
+        self.store.export_report_card_pdf(1, target)
+        with open(target, "rb") as pdf:
+            self.assertEqual(pdf.read(4), b"%PDF")
+
     def test_restore_rejects_unrecognised_database(self):
         invalid = os.path.join(self.temp.name, "invalid.sqlite3")
         with sqlite3.connect(invalid) as db:
