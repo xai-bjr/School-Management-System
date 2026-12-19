@@ -50,7 +50,8 @@ class SchoolOperationsStore:
                 CREATE TABLE IF NOT EXISTS students (
                     roll_no INTEGER PRIMARY KEY CHECK(roll_no > 0),
                     name TEXT NOT NULL CHECK(length(trim(name)) > 0),
-                    course TEXT NOT NULL CHECK(length(trim(course)) > 0)
+                    course TEXT NOT NULL CHECK(length(trim(course)) > 0),
+                    active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1))
                 );
                 CREATE TABLE IF NOT EXISTS attendance (
                     id INTEGER PRIMARY KEY,
@@ -138,10 +139,16 @@ class SchoolOperationsStore:
                 CREATE INDEX IF NOT EXISTS idx_notice_recipient ON notices(recipient,id DESC);
             """)
             version = db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] or 0
-            if version > 1:
+            if version > 2:
                 raise RuntimeError("The operations database schema is newer than this application.")
             if version == 0:
                 db.execute("INSERT INTO schema_migrations(version,applied_at) VALUES(1,?)",
+                           (self._now(),))
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(students)")}
+            if "active" not in columns:
+                db.execute("ALTER TABLE students ADD COLUMN active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1))")
+            if version < 2:
+                db.execute("INSERT INTO schema_migrations(version,applied_at) VALUES(2,?)",
                            (self._now(),))
         self._secure(self.path)
 
@@ -180,28 +187,30 @@ class SchoolOperationsStore:
         )
 
     def sync_students(self, students, actor="system"):
+        rows = list(students)
         with self._connect() as db:
-            count = 0
-            for student in list(students):
+            # Retire removed register entries without deleting historical operations.
+            db.execute("UPDATE students SET active=0")
+            for student in rows:
                 db.execute(
-                    """INSERT INTO students(roll_no,name,course) VALUES(?,?,?)
+                    """INSERT INTO students(roll_no,name,course,active) VALUES(?,?,?,1)
                        ON CONFLICT(roll_no) DO UPDATE SET
-                         name=excluded.name,course=excluded.course""",
+                         name=excluded.name,course=excluded.course,active=1""",
                     (int(student.roll_no), str(student.name).strip(), str(student.course).strip())
                 )
-                count += 1
-            self._audit(db, actor, "SYNC_STUDENTS", "students", count, f"Synced {count} students")
+            self._audit(db, actor, "SYNC_STUDENTS", "students", len(rows),
+                        f"Synced {len(rows)} active student records")
 
     def students(self):
         with self._connect() as db:
-            return [dict(row) for row in db.execute("SELECT * FROM students ORDER BY roll_no")]
+            return [dict(row) for row in db.execute("SELECT * FROM students WHERE active=1 ORDER BY roll_no")]
 
     def mark_attendance(self, roll_no, attendance_date, status, actor, remarks=""):
         day = self._date(attendance_date)
         if status not in self.STATUSES:
             raise SchoolOperationsError("Choose a valid attendance status.")
         with self._connect() as db:
-            if not db.execute("SELECT 1 FROM students WHERE roll_no=?", (int(roll_no),)).fetchone():
+            if not db.execute("SELECT 1 FROM students WHERE roll_no=? AND active=1", (int(roll_no),)).fetchone():
                 raise SchoolOperationsError("Student does not exist in the current register.")
             db.execute(
                 """INSERT INTO attendance(roll_no,attendance_date,status,remarks,actor,created_at)
