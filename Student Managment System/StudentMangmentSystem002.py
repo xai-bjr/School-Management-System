@@ -7,6 +7,9 @@ from tkinter import filedialog, messagebox, ttk
 
 import customtkinter as ctk
 
+from school_operations import SchoolOperationsStore
+from school_operations_ui import SchoolOperationsWindow
+
 from edudash_core import (
     ACCENT, ACCENT_HOVER, DANGER, DANGER_HOVER, GRADES, LOG_CSV, PASS_MARK,
     SUCCESS, Student, StudentStore, UserStore, configure_data_dir, log_action,
@@ -242,9 +245,11 @@ class MainView(ctk.CTkFrame):
         self.content.grid_columnconfigure(0, weight=1)
         self.content.grid_rowconfigure(0, weight=1)
 
+        self.app.school_operations.sync_students(self.store.students.values(), actor=self.user["username"])
         self.pages = {
             "dashboard": self._build_dashboard(),
             "students": self._build_students(),
+            "operations": self._build_operations(),
         }
         if self.is_admin:
             self.pages["users"] = self._build_users()
@@ -266,7 +271,8 @@ class MainView(ctk.CTkFrame):
             row=1, column=0, padx=22, pady=(0, 22), sticky="w")
 
         self.nav = {}
-        items = [("dashboard", "📊  Dashboard"), ("students", "👥  Students")]
+        items = [("dashboard", "📊  Dashboard"), ("students", "👥  Students"),
+                 ("operations", "🏫  School Operations")]
         if self.is_admin:
             items += [("users", "🔑  Users"), ("log", "📜  Activity Log")]
         for i, (key, text) in enumerate(items, start=2):
@@ -301,6 +307,26 @@ class MainView(ctk.CTkFrame):
             self.refresh_users()
         elif key == "log":
             self.refresh_log()
+
+    def _build_operations(self):
+        page = ctk.CTkFrame(self.content, fg_color="transparent")
+        ctk.CTkLabel(page, text="School Operations",
+                     font=ctk.CTkFont(size=26, weight="bold")).pack(anchor="w", pady=(0, 12))
+        ctk.CTkLabel(page, text=(
+            "Attendance, timetable scheduling, fee invoices and payments, examination results, "
+            "PDF report cards, and internal staff notices."
+        ), text_color=("gray40", "gray65"), wraplength=720).pack(anchor="w", pady=(0, 18))
+        ctk.CTkButton(page, text="Open School Operations Console", width=270, height=44,
+                      command=self.open_operations).pack(anchor="w")
+        ctk.CTkLabel(page, text=(
+            "Operational data uses a local SQLite database with transactions and integrity constraints. "
+            "It is not encrypted at rest."
+        ), text_color=("gray40", "gray65"), wraplength=720).pack(anchor="w", pady=(18, 0))
+        return page
+
+    def open_operations(self):
+        self.app.school_operations.sync_students(self.store.students.values(), actor=self.user["username"])
+        SchoolOperationsWindow(self.app, self.app.school_operations, self.store, self.user)
 
     # ---------------- dashboard page ----------------
     def _stat_card(self, parent, title, col, icon):
@@ -671,6 +697,7 @@ class EduDashApp(ctk.CTk):
         self.minsize(1000, 650)
         self.users = UserStore()
         self.students = StudentStore()
+        self.school_operations = SchoolOperationsStore(os.path.join(BASE_DIR, "data", "school_operations.sqlite3"))
         self.current_user = None
         style_tree()
         self.show_auth()
