@@ -1,5 +1,7 @@
 # 🎓 EduDash - Student Management System
 
+> **Security warning — local learning use only:** the current source code seeds a built-in administrator account with a fixed password (`admin` / `Admin@123`). This credential is visible in the public source. Do not distribute the application or use it with real student records until the bootstrap flow has been redesigned and the seeded credential removed. The account-rotation steps below are only a temporary local precaution, not a production security control.
+
 A modern desktop app for managing student records, built with Python and [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter). All data is stored in plain CSV files, so there is no database to set up, and it works with Excel.
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
